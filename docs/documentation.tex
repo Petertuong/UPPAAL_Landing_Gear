@@ -29,25 +29,18 @@
 
 %==============================================================
 \section{Introduction}
-% TODO: purpose of this document, the case study (ABZ 2014 Landing Gear
-% System, Boniol & Wiels) and the scope of the current model.
+This is part of the progress of my thesis: To verify and aircraft landing gear described by ABZ2014 case study. Using model checking techniques and tool UPPAAL as first step. Currently, the model aims to verify R11 stated by the case study: "If a handle is pushed DOWN and stay DOWN, the gear must be seen extended and door must be seen close at most 15 seconds". 
 
-%==============================================================
-\section{Scope of the current model}
-% TODO: which requirements are targeted (R11, R12), which sequence is
-% modelled (outgoing sequence only), and what is left out.
+Since we narrow down to R11, we will only concern with outgoing sequences: Handle push down -> door open -> gear extend -> door close.
 
 %==============================================================
 \section{Modelling conventions}
-% TODO: how the case study is mapped to the model, e.g. one template per
-% physical component, wires as global variables, local internal state.
 
-%==============================================================
-\section{Assumptions}
-% TODO: list and justify each assumption.
-\begin{enumerate}
-  \item % TODO
-\end{enumerate}
+In total, I broke the system down into 11 independent templates (models) in UPPAAL: Handle, two independent computing modules, analogic switch, general EV and 4 maneuvering EV, a door, a gear.
+
+There is only one channel is used in this modelling version, i.e. handle, since analogical switch must synchronize with handle actions. Other than that, I try to avoid synchronization, as the case study has clearly stated that electrical orders are not seen as separated events.
+
+The assumptions will be stated along the description of each templates.
 
 %==============================================================
 \section{Model}
@@ -60,16 +53,5 @@ initial location and a \textsf{C} marks a committed location.
 
 \input{figures/declarations.tex}
 
-%==============================================================
-\section{Verification}
-% TODO: queries, verifier options and results.
-
-%==============================================================
-\section{Progress log}
-% TODO: dated entries.
-
-%==============================================================
-\section{Open questions}
-% TODO
 
 \end{document}
