@@ -1,0 +1,99 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{uppName}{RGB}{128,0,0}
+\definecolor{uppInv}{RGB}{160,0,160}
+\definecolor{uppGuard}{RGB}{0,128,0}
+\definecolor{uppSync}{RGB}{0,128,170}
+\definecolor{uppAssign}{RGB}{0,0,200}
+\definecolor{uppSelect}{RGB}{150,120,0}
+\begin{document}
+\begin{tikzpicture}[
+  loc/.style={circle,draw,thick,fill=blue!8,minimum size=0.50cm,inner sep=0pt},
+  lbl/.style={anchor=north west,inner sep=0pt,font=\sffamily\scriptsize,align=left},
+  edge/.style={-{Stealth[length=5pt]},thick}]
+\node[loc] (id34) at (-22.525,51.625) {\sffamily\tiny\bfseries C};
+\draw[thick] (-22.525,51.625) circle (0.175);
+\node[lbl,text=uppName] at (-22.950,52.675) {Idle};
+\node[loc] (id35) at (-22.525,47.800) {};
+\node[lbl,text=uppInv] at (-22.100,48.650) {p \textless{}= 10};
+\node[loc] (id36) at (-22.525,44.200) {};
+\node[lbl,text=uppInv] at (-22.100,45.050) {p \textless{}= 10};
+\node[loc] (id37) at (-17.625,39.525) {};
+\node[lbl,text=uppName] at (-19.550,39.725) {Gen\_On};
+\node[lbl,text=uppInv] at (-17.000,39.750) {p \textless{}= 10};
+\node[loc] (id38) at (-17.625,35.900) {};
+\node[lbl,text=uppName] at (-17.200,36.750) {Open\_On};
+\node[lbl,text=uppInv] at (-17.000,36.125) {p \textless{}= 10};
+\node[loc] (id39) at (-17.625,31.650) {};
+\node[lbl,text=uppName] at (-17.425,32.300) {Extend\_On};
+\node[lbl,text=uppInv] at (-17.200,31.875) {p \textless{}= 10};
+\node[loc] (id40) at (-17.625,28.250) {};
+\node[lbl,text=uppName] at (-17.200,28.900) {Extend\_Off};
+\node[lbl,text=uppInv] at (-17.200,28.475) {p \textless{}= 10};
+\node[loc] (id41) at (-17.625,25.700) {};
+\node[lbl,text=uppName] at (-17.000,26.125) {Open\_Off};
+\node[lbl,text=uppInv] at (-17.000,25.700) {p \textless{}= 10};
+\node[loc] (id42) at (-17.625,23.150) {};
+\node[lbl,text=uppName] at (-17.000,23.575) {Close\_On};
+\node[lbl,text=uppInv] at (-17.000,23.150) {p \textless{}= 10};
+\node[loc] (id43) at (-17.625,20.400) {};
+\node[lbl,text=uppName] at (-17.000,20.825) {Close\_Off};
+\node[lbl,text=uppInv] at (-17.000,20.400) {p \textless{}= 10};
+\node[loc] (id44) at (-17.625,17.425) {};
+\node[lbl,text=uppName] at (-17.000,17.850) {Gen\_Off};
+\draw[edge] (id43) -- (-19.750,19.975) -- (-19.750,21.025) -- (id43);
+\node[lbl,text=uppGuard] at (-24.850,21.025) {p \textgreater{}= 10 \&\& tstop \textless{} 1000};
+\node[lbl,text=uppAssign] at (-21.250,20.400) {p = 0};
+\draw[edge] (id43) -- (-17.625,18.900) -- (id44);
+\node[lbl,text=uppGuard] at (-17.200,19.550) {p \textgreater{}= 10 \&\& tstop \textgreater{}= 1000};
+\node[lbl,text=uppAssign] at (-17.200,18.900) {mod2.general = false};
+\draw[edge] (id42) -- (-19.550,22.300) -- (-19.550,24.000) -- (id42);
+\node[lbl,text=uppGuard] at (-25.075,23.800) {p \textgreater{}= 10 \&\& !door\_close};
+\node[lbl,text=uppAssign] at (-21.025,22.950) {p = 0};
+\draw[edge] (id42) -- (id43);
+\node[lbl,text=uppGuard] at (-17.200,22.300) {door\_close \&\& p \textgreater{}=10};
+\node[lbl,text=uppAssign] at (-17.200,21.675) {mod2.close = false, p = 0, tstop = 0};
+\draw[edge] (id41) -- (-19.550,25.075) -- (-19.550,26.550) -- (id41);
+\node[lbl,text=uppGuard] at (-24.650,26.550) {p \textgreater{}= 10 \&\& tdoor \textless{} 100};
+\node[lbl,text=uppAssign] at (-21.025,25.925) {p = 0};
+\draw[edge] (id41) -- (id42);
+\node[lbl,text=uppGuard] at (-17.200,24.850) {p \textgreater{}= 10 \&\& tdoor \textgreater{}= 100};
+\node[lbl,text=uppAssign] at (-17.200,24.225) {mod2.close = true, p = 0, tdoor = 0};
+\draw[edge] (id40) -- (-19.550,27.625) -- (-19.550,28.900) -- (id40);
+\node[lbl,text=uppGuard] at (-21.675,28.900) {p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-21.250,28.250) {p = 0};
+\draw[edge] (id40) -- (id41);
+\node[lbl,text=uppGuard] at (-17.200,27.625) {p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-17.200,26.975) {mod2.open = false, tdoor = 0, p = 0};
+\draw[edge] (id39) -- (-19.550,30.800) -- (-19.550,32.300) -- (id39);
+\node[lbl,text=uppGuard] at (-25.700,32.300) {p \textgreater{}= 10 \&\& !(gear\_extended)};
+\node[lbl,text=uppAssign] at (-21.025,31.650) {p = 0};
+\draw[edge] (id38) -- (-19.325,35.050) -- (-19.325,36.750) -- (id38);
+\node[lbl,text=uppGuard] at (-24.650,36.325) {p \textgreater{}= 10 \&\& !door\_open};
+\node[lbl,text=uppAssign] at (-21.025,35.700) {p = 0};
+\draw[edge] (id37) -- (-19.325,41.875) -- (-16.350,41.875) -- (id37);
+\node[lbl,text=uppGuard] at (-19.750,42.500) {p \textgreater{}= 10 \&\& tsti \textless{} 200};
+\node[lbl,text=uppAssign] at (-18.275,41.650) {p = 0};
+\draw[edge] (id35) -- (-25.075,47.800) -- (-25.075,51.625) -- (id34);
+\node[lbl,text=uppGuard] at (-24.850,50.575) {p \textgreater{}= 10};
+\draw[edge] (id39) -- (id40);
+\node[lbl,text=uppGuard] at (-17.425,30.375) {gear\_extended \&\& p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-17.425,29.750) {mod2.extend = false, tgear = 0, p = 0};
+\draw[edge] (id38) -- (id39);
+\node[lbl,text=uppGuard] at (-17.200,34.625) {door\_open \&\& p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-17.200,33.575) {mod2.extend = true, p = 0};
+\draw[edge] (id37) -- (id38);
+\node[lbl,text=uppGuard] at (-17.425,38.675) {tsti \textgreater{}= 200 \&\& p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-17.425,38.050) {mod2.open = true, p = 0, tsti = 0, tdoor = 0};
+\draw[edge] (id35) -- (-21.250,42.500) -- (id37);
+\node[lbl,text=uppGuard] at (-29.750,42.075) {lhandle \&\& lhandle == handlePos \&\& p \textgreater{}= 10};
+\node[lbl,text=uppAssign] at (-28.275,41.225) {mod2.general = lhandle, tsti = 0};
+\draw[edge] (id36) -- (-26.975,44.200) -- (-26.975,51.625) -- (id34);
+\node[lbl,text=uppGuard] at (-28.675,48.875) {p \textgreater{}= 10};
+\draw[edge] (id35) -- (id36);
+\node[lbl,text=uppGuard] at (-26.350,46.950) {lhandle != handlePos};
+\node[lbl,text=uppAssign] at (-26.125,46.325) {lhandle = handlePos};
+\draw[edge] (id34) -- (id35);
+\node[lbl,text=uppAssign] at (-22.100,50.150) {p = 0};
+\end{tikzpicture}
+\end{document}

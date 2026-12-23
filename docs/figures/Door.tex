@@ -1,0 +1,50 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{uppName}{RGB}{128,0,0}
+\definecolor{uppInv}{RGB}{160,0,160}
+\definecolor{uppGuard}{RGB}{0,128,0}
+\definecolor{uppSync}{RGB}{0,128,170}
+\definecolor{uppAssign}{RGB}{0,0,200}
+\definecolor{uppSelect}{RGB}{150,120,0}
+\begin{document}
+\begin{tikzpicture}[
+  loc/.style={circle,draw,thick,fill=blue!8,minimum size=0.50cm,inner sep=0pt},
+  lbl/.style={anchor=north west,inner sep=0pt,font=\sffamily\scriptsize,align=left},
+  edge/.style={-{Stealth[length=5pt]},thick}]
+\node[loc] (id90) at (-31.875,20.175) {};
+\draw[thick] (-31.875,20.175) circle (0.175);
+\node[lbl,text=uppName] at (-32.725,21.225) {Closed};
+\node[loc] (id91) at (-24.850,20.175) {};
+\node[lbl,text=uppName] at (-25.700,21.450) {Unlocking};
+\node[lbl,text=uppInv] at (-25.500,21.025) {t \textless{}= 40};
+\node[loc] (id92) at (-24.850,15.925) {};
+\node[lbl,text=uppName] at (-25.275,15.500) {Opening};
+\node[lbl,text=uppInv] at (-24.425,16.150) {t \textless{}= 150};
+\node[loc] (id93) at (-33.775,15.925) {};
+\node[lbl,text=uppName] at (-34.425,15.500) {Opened};
+\node[loc] (id94) at (-39.525,15.925) {};
+\node[lbl,text=uppName] at (-40.575,15.500) {Closing};
+\node[lbl,text=uppInv] at (-41.850,16.150) {t \textless{}= 160};
+\node[loc] (id95) at (-39.525,20.175) {};
+\node[lbl,text=uppName] at (-40.375,21.450) {Locking};
+\node[lbl,text=uppInv] at (-40.375,21.025) {t \textless{}= 30};
+\draw[edge] (id95) -- (id90);
+\node[lbl,text=uppGuard] at (-36.550,21.025) {t \textgreater{}= 30};
+\node[lbl,text=uppAssign] at (-36.550,19.975) {t = 0,\\door\_close = true,\\door\_open = false};
+\draw[edge] (id94) -- (id95);
+\node[lbl,text=uppGuard] at (-41.850,18.900) {t \textgreater{}= 160};
+\node[lbl,text=uppAssign] at (-41.225,18.275) {t = 0};
+\draw[edge] (id93) -- (id94);
+\node[lbl,text=uppGuard] at (-38.025,16.575) {hout.close};
+\node[lbl,text=uppAssign] at (-36.750,15.925) {t = 0};
+\draw[edge] (id92) -- (id93);
+\node[lbl,text=uppGuard] at (-30.175,16.575) {t \textgreater{}= 150};
+\node[lbl,text=uppAssign] at (-31.875,15.725) {t = 0, door\_open = true};
+\draw[edge] (id91) -- (id92);
+\node[lbl,text=uppGuard] at (-24.650,18.700) {t \textgreater{}= 40};
+\node[lbl,text=uppAssign] at (-24.650,17.850) {t = 0, door\_close = false};
+\draw[edge] (id90) -- (id91);
+\node[lbl,text=uppGuard] at (-29.525,20.825) {hout.open};
+\node[lbl,text=uppAssign] at (-28.900,19.975) {t = 0};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,75 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  morekeywords={bool,int,clock,chan,broadcast,urgent,const,typedef,struct,return,system}
+}
+
+\title{UPPAAL Model of the Landing Gear System:\\Progress and Modelling Assumptions}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+%==============================================================
+\section{Introduction}
+% TODO: purpose of this document, the case study (ABZ 2014 Landing Gear
+% System, Boniol & Wiels) and the scope of the current model.
+
+%==============================================================
+\section{Scope of the current model}
+% TODO: which requirements are targeted (R11, R12), which sequence is
+% modelled (outgoing sequence only), and what is left out.
+
+%==============================================================
+\section{Modelling conventions}
+% TODO: how the case study is mapped to the model, e.g. one template per
+% physical component, wires as global variables, local internal state.
+
+%==============================================================
+\section{Assumptions}
+% TODO: list and justify each assumption.
+\begin{enumerate}
+  \item % TODO
+\end{enumerate}
+
+%==============================================================
+\section{Model}
+The figures below are generated from \texttt{demo.xml} with
+\texttt{tools/uppaal2tikz.py}, using the layout stored in the model.
+Colours follow the UPPAAL editor: location names in dark red,
+invariants in purple, guards in green, synchronisations in teal,
+updates in blue and selections in olive. A double circle marks the
+initial location and a \textsf{C} marks a committed location.
+
+\input{figures/declarations.tex}
+
+%==============================================================
+\section{Verification}
+% TODO: queries, verifier options and results.
+
+%==============================================================
+\section{Progress log}
+% TODO: dated entries.
+
+%==============================================================
+\section{Open questions}
+% TODO
+
+\end{document}

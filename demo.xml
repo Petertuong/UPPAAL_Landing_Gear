@@ -1,0 +1,897 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+	<declaration>// Place global declarations here.
+
+
+// handle
+bool handlePos; // handlePos = false (means UP)
+broadcast chan handle;
+
+// analogical switch 
+bool ana_switch; //false means open, true means closed
+
+// Digital part
+
+typedef struct { bool general, open, close, extend, retract; } orders_t; //general input = handlePos
+orders_t mod1, mod2; //two computing modules
+
+bool general_line() { return mod1.general || mod2.general; }
+bool open_line() { return mod1.open || mod2.open; }
+bool close_line() { return mod1.close || mod2.close; }
+bool extend_line() { return mod1.extend || mod2.extend; }
+bool retract_line() { return mod1.retract || mod2.retract; }
+
+
+// Gen_valve
+bool circuit_pressurized;
+
+// maneuvering valves
+typedef struct { bool open, close, extend, retract; } hout_t;
+hout_t hout;              
+
+//door 
+bool door_close = true, door_open;
+//gear
+bool gear_retracted = true, gear_extended;</declaration>
+	<template>
+		<name x="9" y="9">Handle</name>
+		<declaration>
+</declaration>
+		<location id="id0" x="9" y="-144">
+			<name x="0" y="-178">Up</name>
+			<label kind="comments" x="-127" y="-204">Assume initial location is UP</label>
+		</location>
+		<location id="id1" x="527" y="-127">
+			<name x="519" y="-161">Down</name>
+		</location>
+		<init ref="id0"/>
+		<transition id="id3">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="synchronisation" x="213" y="-229">handle!</label>
+			<label kind="assignment" x="187" y="-204">handlePos = true</label>
+			<nail x="255" y="-161"/>
+		</transition>
+	</template>
+	<template>
+		<name>Module1</name>
+		<declaration>//note that some clock will be useless later, thus implement modeling pattern to reduce states, i.e. variable reduction
+clock p; //cycle rate
+clock tsti; //time between stimulation of gen_EV and maneuvering_EV
+clock tstop; //time between stimulation of stop order of the gen_EV and maneuvering_EV
+clock tdoor; //time between two contrary order of door
+clock tgear; //time between two contrary order of gear
+
+//local variable
+bool lhandle; 
+</declaration>
+		<location id="id4" x="-705" y="-816">
+			<name x="-680" y="-833">Close_Off</name>
+			<label kind="invariant" x="-680" y="-816">p &lt;= 10</label>
+		</location>
+		<location id="id5" x="-705" y="-697">
+			<name x="-680" y="-714">Gen_Off</name>
+		</location>
+		<location id="id6" x="-705" y="-926">
+			<name x="-680" y="-943">Close_On</name>
+			<label kind="invariant" x="-680" y="-926">p &lt;= 10</label>
+		</location>
+		<location id="id7" x="-705" y="-1028">
+			<name x="-680" y="-1045">Open_Off</name>
+			<label kind="invariant" x="-680" y="-1028">p &lt;= 10</label>
+		</location>
+		<location id="id8" x="-705" y="-1130">
+			<name x="-688" y="-1156">Extend_Off</name>
+			<label kind="invariant" x="-688" y="-1139">p &lt;= 10</label>
+		</location>
+		<location id="id9" x="-901" y="-2065">
+			<name x="-918" y="-2107">Idle</name>
+			<label kind="comments" x="-1215" y="-2252">before t0, input arrive. at t0 scan input and perform computation and write at the end of t0.
+ 
+=&gt; to model [P, 2P], we read input, compute and write at the same tick, but only at the next tick following sequence shall move on.
+
+Each order is perform in separated cycle</label>
+			<committed/>
+		</location>
+		<location id="id10" x="-901" y="-1912">
+			<label kind="invariant" x="-884" y="-1946">p &lt;= 10</label>
+		</location>
+		<location id="id11" x="-901" y="-1768">
+			<label kind="invariant" x="-884" y="-1802">p &lt;= 10</label>
+		</location>
+		<location id="id12" x="-705" y="-1581">
+			<name x="-773" y="-1607">Gen_On</name>
+			<label kind="invariant" x="-680" y="-1590">p &lt;= 10</label>
+		</location>
+		<location id="id13" x="-705" y="-1436">
+			<name x="-688" y="-1470">Open_On</name>
+			<label kind="invariant" x="-680" y="-1445">p &lt;= 10</label>
+		</location>
+		<location id="id14" x="-705" y="-1266">
+			<name x="-697" y="-1292">Extend_On</name>
+			<label kind="invariant" x="-688" y="-1275">p &lt;= 10</label>
+		</location>
+		<init ref="id9"/>
+		<transition id="id15">
+			<source ref="id4"/>
+			<target ref="id4"/>
+			<label kind="guard" x="-994" y="-841">p &gt;= 10 &amp;&amp; tstop &lt; 1000</label>
+			<label kind="assignment" x="-850" y="-816">p = 0</label>
+			<nail x="-790" y="-799"/>
+			<nail x="-790" y="-799"/>
+			<nail x="-790" y="-841"/>
+			<nail x="-790" y="-841"/>
+		</transition>
+		<transition id="id16">
+			<source ref="id4"/>
+			<target ref="id5"/>
+			<label kind="guard" x="-688" y="-782">p &gt;= 10 &amp;&amp; tstop &gt;= 1000</label>
+			<label kind="assignment" x="-688" y="-756">mod1.general = false</label>
+			<nail x="-705" y="-756"/>
+		</transition>
+		<transition id="id17">
+			<source ref="id6"/>
+			<target ref="id6"/>
+			<label kind="guard" x="-1003" y="-952">p &gt;= 10 &amp;&amp; !door_close</label>
+			<label kind="assignment" x="-841" y="-918">p = 0</label>
+			<nail x="-782" y="-892"/>
+			<nail x="-782" y="-960"/>
+		</transition>
+		<transition id="id18">
+			<source ref="id6"/>
+			<target ref="id4"/>
+			<label kind="guard" x="-688" y="-892">door_close &amp;&amp; p &gt;=10</label>
+			<label kind="assignment" x="-688" y="-867">mod1.close = false, p = 0, tstop = 0</label>
+		</transition>
+		<transition id="id19">
+			<source ref="id7"/>
+			<target ref="id7"/>
+			<label kind="guard" x="-986" y="-1062">p &gt;= 10 &amp;&amp; tdoor &lt; 100</label>
+			<label kind="assignment" x="-841" y="-1037">p = 0</label>
+			<nail x="-782" y="-1003"/>
+			<nail x="-782" y="-1062"/>
+		</transition>
+		<transition id="id20">
+			<source ref="id7"/>
+			<target ref="id6"/>
+			<label kind="guard" x="-688" y="-994">p &gt;= 10 &amp;&amp; tdoor &gt;= 100</label>
+			<label kind="assignment" x="-688" y="-969">mod1.close = true, p = 0, tdoor = 0</label>
+		</transition>
+		<transition id="id21">
+			<source ref="id8"/>
+			<target ref="id8"/>
+			<label kind="guard" x="-867" y="-1156">p &gt;= 10</label>
+			<label kind="assignment" x="-850" y="-1130">p = 0</label>
+			<nail x="-782" y="-1105"/>
+			<nail x="-782" y="-1156"/>
+		</transition>
+		<transition id="id22">
+			<source ref="id8"/>
+			<target ref="id7"/>
+			<label kind="guard" x="-688" y="-1105">p &gt;= 10</label>
+			<label kind="assignment" x="-688" y="-1079">mod1.open = false, tdoor = 0, p = 0</label>
+		</transition>
+		<transition id="id23">
+			<source ref="id14"/>
+			<target ref="id14"/>
+			<label kind="guard" x="-1028" y="-1292">p &gt;= 10 &amp;&amp; !(gear_extended)</label>
+			<label kind="assignment" x="-841" y="-1266">p = 0</label>
+			<nail x="-782" y="-1232"/>
+			<nail x="-782" y="-1292"/>
+		</transition>
+		<transition id="id24">
+			<source ref="id13"/>
+			<target ref="id13"/>
+			<label kind="guard" x="-986" y="-1453">p &gt;= 10 &amp;&amp; !door_open</label>
+			<label kind="assignment" x="-841" y="-1428">p = 0</label>
+			<nail x="-773" y="-1402"/>
+			<nail x="-773" y="-1470"/>
+		</transition>
+		<transition id="id25">
+			<source ref="id12"/>
+			<target ref="id12"/>
+			<label kind="guard" x="-790" y="-1700">p &gt;= 10 &amp;&amp; tsti &lt; 200</label>
+			<label kind="assignment" x="-731" y="-1666">p = 0</label>
+			<label kind="comments" x="-646" y="-1674">we must test of which c, where tsti &lt; c, does the test fail</label>
+			<nail x="-773" y="-1675"/>
+			<nail x="-654" y="-1675"/>
+		</transition>
+		<transition id="id26">
+			<source ref="id10"/>
+			<target ref="id9"/>
+			<label kind="guard" x="-994" y="-2023">p &gt;= 10</label>
+			<nail x="-1003" y="-1912"/>
+			<nail x="-1003" y="-2065"/>
+		</transition>
+		<transition id="id27">
+			<source ref="id14"/>
+			<target ref="id8"/>
+			<label kind="guard" x="-697" y="-1215">gear_extended &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-697" y="-1190">mod1.extend = false, tgear = 0, p = 0</label>
+		</transition>
+		<transition id="id28">
+			<source ref="id13"/>
+			<target ref="id14"/>
+			<label kind="guard" x="-688" y="-1385">door_open &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-688" y="-1343">mod1.extend = true, p = 0</label>
+		</transition>
+		<transition id="id29">
+			<source ref="id12"/>
+			<target ref="id13"/>
+			<label kind="guard" x="-697" y="-1547">tsti &gt;= 200 &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-697" y="-1522">mod1.open = true, p = 0, tsti = 0, tdoor = 0</label>
+			<label kind="comments" x="-493" y="-1581">the comparison p &lt;= 10 is trivial here. 
+iff c is divisible by p.</label>
+		</transition>
+		<transition id="id30">
+			<source ref="id10"/>
+			<target ref="id12"/>
+			<label kind="guard" x="-1190" y="-1683">lhandle &amp;&amp; lhandle == handlePos &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-1131" y="-1649">mod1.general = lhandle, tsti = 0</label>
+			<nail x="-850" y="-1700"/>
+			<nail x="-850" y="-1700"/>
+			<nail x="-850" y="-1700"/>
+		</transition>
+		<transition id="id31">
+			<source ref="id11"/>
+			<target ref="id9"/>
+			<label kind="guard" x="-1147" y="-1955">p &gt;= 10</label>
+			<nail x="-1079" y="-1768"/>
+			<nail x="-1079" y="-2065"/>
+		</transition>
+		<transition id="id32">
+			<source ref="id10"/>
+			<target ref="id11"/>
+			<label kind="guard" x="-1054" y="-1878">lhandle != handlePos &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-1045" y="-1853">lhandle = handlePos</label>
+			<label kind="comments" x="-1122" y="-1827">assum scanning is instant</label>
+		</transition>
+		<transition id="id33">
+			<source ref="id9"/>
+			<target ref="id10"/>
+			<label kind="assignment" x="-884" y="-2006">p = 0</label>
+			<label kind="comments" x="-884" y="-2040">start cycle</label>
+		</transition>
+	</template>
+	<template>
+		<name>Module2</name>
+		<declaration>//note that some clock will be useless later, thus implement modeling pattern to reduce states, i.e. variable reduction
+clock p; //cycle rate
+clock tsti; //time between stimulation of gen_EV and maneuvering_EV
+clock tstop; //time between stimulation of stop order of the gen_EV and maneuvering_EV
+clock tdoor; //time between two contrary order of door
+clock tgear; //time between two contrary order of gear
+
+//local variable
+bool lhandle; 
+</declaration>
+		<location id="id34" x="-901" y="-2065">
+			<name x="-918" y="-2107">Idle</name>
+			<label kind="comments" x="-1215" y="-2252">before t0, input arrive. at t0 scan input and perform computation and write at the end of t0.
+ 
+=&gt; to model [P, 2P], we read input, compute and write at the same tick, but only at the next tick following sequence shall move on.
+
+Each order is perform in separated cycle</label>
+			<committed/>
+		</location>
+		<location id="id35" x="-901" y="-1912">
+			<label kind="invariant" x="-884" y="-1946">p &lt;= 10</label>
+		</location>
+		<location id="id36" x="-901" y="-1768">
+			<label kind="invariant" x="-884" y="-1802">p &lt;= 10</label>
+		</location>
+		<location id="id37" x="-705" y="-1581">
+			<name x="-782" y="-1589">Gen_On</name>
+			<label kind="invariant" x="-680" y="-1590">p &lt;= 10</label>
+		</location>
+		<location id="id38" x="-705" y="-1436">
+			<name x="-688" y="-1470">Open_On</name>
+			<label kind="invariant" x="-680" y="-1445">p &lt;= 10</label>
+		</location>
+		<location id="id39" x="-705" y="-1266">
+			<name x="-697" y="-1292">Extend_On</name>
+			<label kind="invariant" x="-688" y="-1275">p &lt;= 10</label>
+		</location>
+		<location id="id40" x="-705" y="-1130">
+			<name x="-688" y="-1156">Extend_Off</name>
+			<label kind="invariant" x="-688" y="-1139">p &lt;= 10</label>
+		</location>
+		<location id="id41" x="-705" y="-1028">
+			<name x="-680" y="-1045">Open_Off</name>
+			<label kind="invariant" x="-680" y="-1028">p &lt;= 10</label>
+		</location>
+		<location id="id42" x="-705" y="-926">
+			<name x="-680" y="-943">Close_On</name>
+			<label kind="invariant" x="-680" y="-926">p &lt;= 10</label>
+		</location>
+		<location id="id43" x="-705" y="-816">
+			<name x="-680" y="-833">Close_Off</name>
+			<label kind="invariant" x="-680" y="-816">p &lt;= 10</label>
+		</location>
+		<location id="id44" x="-705" y="-697">
+			<name x="-680" y="-714">Gen_Off</name>
+		</location>
+		<init ref="id34"/>
+		<transition id="id45">
+			<source ref="id43"/>
+			<target ref="id43"/>
+			<label kind="guard" x="-994" y="-841">p &gt;= 10 &amp;&amp; tstop &lt; 1000</label>
+			<label kind="assignment" x="-850" y="-816">p = 0</label>
+			<nail x="-790" y="-799"/>
+			<nail x="-790" y="-799"/>
+			<nail x="-790" y="-841"/>
+			<nail x="-790" y="-841"/>
+		</transition>
+		<transition id="id46">
+			<source ref="id43"/>
+			<target ref="id44"/>
+			<label kind="guard" x="-688" y="-782">p &gt;= 10 &amp;&amp; tstop &gt;= 1000</label>
+			<label kind="assignment" x="-688" y="-756">mod2.general = false</label>
+			<nail x="-705" y="-756"/>
+		</transition>
+		<transition id="id47">
+			<source ref="id42"/>
+			<target ref="id42"/>
+			<label kind="guard" x="-1003" y="-952">p &gt;= 10 &amp;&amp; !door_close</label>
+			<label kind="assignment" x="-841" y="-918">p = 0</label>
+			<nail x="-782" y="-892"/>
+			<nail x="-782" y="-960"/>
+		</transition>
+		<transition id="id48">
+			<source ref="id42"/>
+			<target ref="id43"/>
+			<label kind="guard" x="-688" y="-892">door_close &amp;&amp; p &gt;=10</label>
+			<label kind="assignment" x="-688" y="-867">mod2.close = false, p = 0, tstop = 0</label>
+		</transition>
+		<transition id="id49">
+			<source ref="id41"/>
+			<target ref="id41"/>
+			<label kind="guard" x="-986" y="-1062">p &gt;= 10 &amp;&amp; tdoor &lt; 100</label>
+			<label kind="assignment" x="-841" y="-1037">p = 0</label>
+			<nail x="-782" y="-1003"/>
+			<nail x="-782" y="-1062"/>
+		</transition>
+		<transition id="id50">
+			<source ref="id41"/>
+			<target ref="id42"/>
+			<label kind="guard" x="-688" y="-994">p &gt;= 10 &amp;&amp; tdoor &gt;= 100</label>
+			<label kind="assignment" x="-688" y="-969">mod2.close = true, p = 0, tdoor = 0</label>
+		</transition>
+		<transition id="id51">
+			<source ref="id40"/>
+			<target ref="id40"/>
+			<label kind="guard" x="-867" y="-1156">p &gt;= 10</label>
+			<label kind="assignment" x="-850" y="-1130">p = 0</label>
+			<nail x="-782" y="-1105"/>
+			<nail x="-782" y="-1156"/>
+		</transition>
+		<transition id="id52">
+			<source ref="id40"/>
+			<target ref="id41"/>
+			<label kind="guard" x="-688" y="-1105">p &gt;= 10</label>
+			<label kind="assignment" x="-688" y="-1079">mod2.open = false, tdoor = 0, p = 0</label>
+		</transition>
+		<transition id="id53">
+			<source ref="id39"/>
+			<target ref="id39"/>
+			<label kind="guard" x="-1028" y="-1292">p &gt;= 10 &amp;&amp; !(gear_extended)</label>
+			<label kind="assignment" x="-841" y="-1266">p = 0</label>
+			<nail x="-782" y="-1232"/>
+			<nail x="-782" y="-1292"/>
+		</transition>
+		<transition id="id54">
+			<source ref="id38"/>
+			<target ref="id38"/>
+			<label kind="guard" x="-986" y="-1453">p &gt;= 10 &amp;&amp; !door_open</label>
+			<label kind="assignment" x="-841" y="-1428">p = 0</label>
+			<nail x="-773" y="-1402"/>
+			<nail x="-773" y="-1470"/>
+		</transition>
+		<transition id="id55">
+			<source ref="id37"/>
+			<target ref="id37"/>
+			<label kind="guard" x="-790" y="-1700">p &gt;= 10 &amp;&amp; tsti &lt; 200</label>
+			<label kind="assignment" x="-731" y="-1666">p = 0</label>
+			<label kind="comments" x="-646" y="-1674">we must test of which c, where tsti &lt; c, does the test fail</label>
+			<nail x="-773" y="-1675"/>
+			<nail x="-654" y="-1675"/>
+		</transition>
+		<transition id="id56">
+			<source ref="id35"/>
+			<target ref="id34"/>
+			<label kind="guard" x="-994" y="-2023">p &gt;= 10</label>
+			<nail x="-1003" y="-1912"/>
+			<nail x="-1003" y="-2065"/>
+		</transition>
+		<transition id="id57">
+			<source ref="id39"/>
+			<target ref="id40"/>
+			<label kind="guard" x="-697" y="-1215">gear_extended &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-697" y="-1190">mod2.extend = false, tgear = 0, p = 0</label>
+		</transition>
+		<transition id="id58">
+			<source ref="id38"/>
+			<target ref="id39"/>
+			<label kind="guard" x="-688" y="-1385">door_open &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-688" y="-1343">mod2.extend = true, p = 0</label>
+		</transition>
+		<transition id="id59">
+			<source ref="id37"/>
+			<target ref="id38"/>
+			<label kind="guard" x="-697" y="-1547">tsti &gt;= 200 &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-697" y="-1522">mod2.open = true, p = 0, tsti = 0, tdoor = 0</label>
+			<label kind="comments" x="-493" y="-1581">the comparison p &lt;= 10 is trivial here. 
+iff c is divisible by p.</label>
+		</transition>
+		<transition id="id60">
+			<source ref="id35"/>
+			<target ref="id37"/>
+			<label kind="guard" x="-1190" y="-1683">lhandle &amp;&amp; lhandle == handlePos &amp;&amp; p &gt;= 10</label>
+			<label kind="assignment" x="-1131" y="-1649">mod2.general = lhandle, tsti = 0</label>
+			<nail x="-850" y="-1700"/>
+			<nail x="-850" y="-1700"/>
+			<nail x="-850" y="-1700"/>
+		</transition>
+		<transition id="id61">
+			<source ref="id36"/>
+			<target ref="id34"/>
+			<label kind="guard" x="-1147" y="-1955">p &gt;= 10</label>
+			<nail x="-1079" y="-1768"/>
+			<nail x="-1079" y="-2065"/>
+		</transition>
+		<transition id="id62">
+			<source ref="id35"/>
+			<target ref="id36"/>
+			<label kind="guard" x="-1054" y="-1878">lhandle != handlePos</label>
+			<label kind="assignment" x="-1045" y="-1853">lhandle = handlePos</label>
+			<label kind="comments" x="-1122" y="-1827">assum scanning is instant</label>
+		</transition>
+		<transition id="id63">
+			<source ref="id34"/>
+			<target ref="id35"/>
+			<label kind="assignment" x="-884" y="-2006">p = 0</label>
+			<label kind="comments" x="-884" y="-2040">start cycle</label>
+		</transition>
+	</template>
+	<template>
+		<name>Analogical_switch</name>
+		<declaration>clock x;
+</declaration>
+		<location id="id64" x="-204" y="272">
+			<name x="-221" y="289">Open</name>
+		</location>
+		<location id="id65" x="544" y="-110">
+			<name x="518" y="-144">Closed</name>
+			<label kind="invariant" x="510" y="-161">x &lt;= 2000</label>
+		</location>
+		<location id="id66" x="552" y="289">
+			<name x="510" y="306">Intermediate2</name>
+			<label kind="invariant" x="578" y="280">x &lt;= 120</label>
+		</location>
+		<location id="id67" x="-204" y="-119">
+			<name x="-246" y="-161">Intermediate_1</name>
+			<label kind="invariant" x="-280" y="-127">x &lt;= 80</label>
+		</location>
+		<init ref="id64"/>
+		<transition id="id68">
+			<source ref="id66"/>
+			<target ref="id67"/>
+			<label kind="select" x="25" y="-25">i : int[0, 120]</label>
+			<label kind="guard" x="119" y="17">x &gt;= 0 &amp;&amp; x &lt; i + 1</label>
+			<label kind="synchronisation" x="170" y="51">handle?</label>
+			<label kind="assignment" x="229" y="85">x = 80 - 200 * i / 300</label>
+		</transition>
+		<transition id="id69">
+			<source ref="id66"/>
+			<target ref="id64"/>
+			<label kind="guard" x="127" y="255">x == 120</label>
+		</transition>
+		<transition id="id70">
+			<source ref="id65"/>
+			<target ref="id66"/>
+			<label kind="guard" x="561" y="17">x == 2000</label>
+			<label kind="assignment" x="561" y="68">x = 0, ana_switch = false</label>
+		</transition>
+		<transition id="id71">
+			<source ref="id65"/>
+			<target ref="id65"/>
+			<label kind="synchronisation" x="696" y="-128">handle?</label>
+			<label kind="assignment" x="696" y="-111">x = 0</label>
+			<nail x="679" y="-136"/>
+			<nail x="688" y="-85"/>
+		</transition>
+		<transition id="id72">
+			<source ref="id67"/>
+			<target ref="id65"/>
+			<label kind="guard" x="8" y="-161">x == 80</label>
+			<label kind="assignment" x="280" y="-161">x = 0, ana_switch = true</label>
+		</transition>
+		<transition id="id73">
+			<source ref="id64"/>
+			<target ref="id67"/>
+			<label kind="synchronisation" x="-204" y="-51">handle?</label>
+			<label kind="assignment" x="-204" y="-34">x = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Gen_valve</name>
+		<declaration>clock tpressure;</declaration>
+		<location id="id74" x="-527" y="-442">
+			<name x="-569" y="-484">Depressurized</name>
+		</location>
+		<location id="id75" x="-127" y="-442">
+			<name x="-137" y="-476">Pressurizing</name>
+			<label kind="invariant" x="-110" y="-450">tpressure &lt;= 100</label>
+		</location>
+		<location id="id76" x="-127" y="-246">
+			<name x="-153" y="-229">Pressurized</name>
+		</location>
+		<location id="id77" x="-527" y="-246">
+			<name x="-578" y="-229">Depressurizing</name>
+			<label kind="invariant" x="-680" y="-255">tpressure &lt;= 360</label>
+		</location>
+		<init ref="id74"/>
+		<transition id="id78">
+			<source ref="id77"/>
+			<target ref="id74"/>
+			<label kind="guard" x="-518" y="-374">tpressure &gt;= 360</label>
+			<label kind="assignment" x="-518" y="-348">circuit_pressurized = false,
+tpressure = 0</label>
+		</transition>
+		<transition id="id79">
+			<source ref="id76"/>
+			<target ref="id77"/>
+			<label kind="guard" x="-399" y="-272">!general_line()</label>
+			<label kind="assignment" x="-391" y="-238">tpressure = 0</label>
+			<label kind="comments" x="-586" y="-102">No proof that if analogical_switch is switched off automatically, then we should stop the stimulation of gen_EV</label>
+		</transition>
+		<transition id="id80">
+			<source ref="id75"/>
+			<target ref="id76"/>
+			<label kind="guard" x="-119" y="-348">tpressure &gt;= 100</label>
+			<label kind="assignment" x="-119" y="-323">circuit_pressurized = true,
+tpressure = 0</label>
+		</transition>
+		<transition id="id81">
+			<source ref="id74"/>
+			<target ref="id75"/>
+			<label kind="guard" x="-425" y="-467">ana_switch &amp;&amp; general_line()</label>
+			<label kind="assignment" x="-391" y="-442">tpressure = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Open_valve</name>
+		<declaration>clock tpressure;
+
+
+</declaration>
+		<location id="id82" x="-527" y="-246">
+			<name x="-578" y="-229">Depressurizing</name>
+			<label kind="invariant" x="-680" y="-255">tpressure &lt;= 360</label>
+		</location>
+		<location id="id83" x="-527" y="-442">
+			<name x="-553" y="-484">Depressurized</name>
+		</location>
+		<location id="id84" x="-127" y="-246">
+			<name x="-153" y="-229">Pressurized</name>
+		</location>
+		<location id="id85" x="-127" y="-442">
+			<name x="-137" y="-476">Pressurizing</name>
+			<label kind="invariant" x="-110" y="-450">tpressure &lt;= 100</label>
+		</location>
+		<init ref="id83"/>
+		<transition id="id86">
+			<source ref="id82"/>
+			<target ref="id83"/>
+			<label kind="guard" x="-518" y="-374">tpressure &gt;= 360</label>
+			<label kind="assignment" x="-518" y="-348">hout.open = false,
+tpressure = 0</label>
+		</transition>
+		<transition id="id87">
+			<source ref="id84"/>
+			<target ref="id82"/>
+			<label kind="guard" x="-399" y="-272">!open_line()</label>
+			<label kind="assignment" x="-391" y="-238">tpressure = 0</label>
+			<label kind="comments" x="-586" y="-102">No proof that if analogical_switch is switched off automatically, then we should stop the stimulation of gen_EV</label>
+		</transition>
+		<transition id="id88">
+			<source ref="id85"/>
+			<target ref="id84"/>
+			<label kind="guard" x="-119" y="-348">tpressure &gt;= 100</label>
+			<label kind="assignment" x="-119" y="-323">hout.open = true,
+tpressure = 0</label>
+		</transition>
+		<transition id="id89">
+			<source ref="id83"/>
+			<target ref="id85"/>
+			<label kind="guard" x="-391" y="-467">open_line()</label>
+			<label kind="assignment" x="-391" y="-442">tpressure = 0</label>
+			<label kind="comments" x="-467" y="-527">Haven't taken into account reverse electrical ordering midway</label>
+		</transition>
+	</template>
+	<template>
+		<name>Door</name>
+		<declaration>clock t;</declaration>
+		<location id="id90" x="-1275" y="-807">
+			<name x="-1309" y="-849">Closed</name>
+		</location>
+		<location id="id91" x="-994" y="-807">
+			<name x="-1028" y="-858">Unlocking</name>
+			<label kind="invariant" x="-1020" y="-841">t &lt;= 40</label>
+			<label kind="comments" x="-1623" y="-1020">Assume only when hout is full, the door start opening/closing
+
+Assume the durations are exact, that is no failure in mechanical components.</label>
+		</location>
+		<location id="id92" x="-994" y="-637">
+			<name x="-1011" y="-620">Opening</name>
+			<label kind="invariant" x="-977" y="-646">t &lt;= 150</label>
+		</location>
+		<location id="id93" x="-1351" y="-637">
+			<name x="-1377" y="-620">Opened</name>
+		</location>
+		<location id="id94" x="-1581" y="-637">
+			<name x="-1623" y="-620">Closing</name>
+			<label kind="invariant" x="-1674" y="-646">t &lt;= 160</label>
+		</location>
+		<location id="id95" x="-1581" y="-807">
+			<name x="-1615" y="-858">Locking</name>
+			<label kind="invariant" x="-1615" y="-841">t &lt;= 30</label>
+		</location>
+		<init ref="id90"/>
+		<transition id="id96">
+			<source ref="id95"/>
+			<target ref="id90"/>
+			<label kind="guard" x="-1462" y="-841">t &gt;= 30</label>
+			<label kind="assignment" x="-1462" y="-799">t = 0, 
+door_close = true, 
+door_open = false</label>
+		</transition>
+		<transition id="id97">
+			<source ref="id94"/>
+			<target ref="id95"/>
+			<label kind="guard" x="-1674" y="-756">t &gt;= 160</label>
+			<label kind="assignment" x="-1649" y="-731">t = 0</label>
+		</transition>
+		<transition id="id98">
+			<source ref="id93"/>
+			<target ref="id94"/>
+			<label kind="guard" x="-1521" y="-663">hout.close</label>
+			<label kind="assignment" x="-1470" y="-637">t = 0</label>
+		</transition>
+		<transition id="id99">
+			<source ref="id92"/>
+			<target ref="id93"/>
+			<label kind="guard" x="-1207" y="-663">t &gt;= 150</label>
+			<label kind="assignment" x="-1275" y="-629">t = 0, door_open = true</label>
+		</transition>
+		<transition id="id100">
+			<source ref="id91"/>
+			<target ref="id92"/>
+			<label kind="guard" x="-986" y="-748">t &gt;= 40</label>
+			<label kind="assignment" x="-986" y="-714">t = 0, door_close = false</label>
+		</transition>
+		<transition id="id101">
+			<source ref="id90"/>
+			<target ref="id91"/>
+			<label kind="guard" x="-1181" y="-833">hout.open</label>
+			<label kind="assignment" x="-1156" y="-799">t = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Close_vale</name>
+		<declaration>clock tpressure;</declaration>
+		<location id="id102" x="-392" y="-25">
+			<name x="-443" y="-8">Depressurizing</name>
+			<label kind="invariant" x="-545" y="-34">tpressure &lt;= 360</label>
+		</location>
+		<location id="id103" x="-392" y="-221">
+			<name x="-418" y="-263">Depressurized</name>
+		</location>
+		<location id="id104" x="8" y="-25">
+			<name x="-18" y="-8">Pressurized</name>
+		</location>
+		<location id="id105" x="8" y="-221">
+			<name x="-2" y="-255">Pressurizing</name>
+			<label kind="invariant" x="25" y="-229">tpressure &lt;= 100</label>
+		</location>
+		<init ref="id103"/>
+		<transition id="id106">
+			<source ref="id102"/>
+			<target ref="id103"/>
+			<label kind="guard" x="-383" y="-153">tpressure &gt;= 360</label>
+			<label kind="assignment" x="-383" y="-127">hout.close = false,
+tpressure = 0</label>
+		</transition>
+		<transition id="id107">
+			<source ref="id104"/>
+			<target ref="id102"/>
+			<label kind="guard" x="-264" y="-51">!close_line()</label>
+			<label kind="assignment" x="-256" y="-17">tpressure = 0</label>
+		</transition>
+		<transition id="id108">
+			<source ref="id105"/>
+			<target ref="id104"/>
+			<label kind="guard" x="16" y="-127">tpressure &gt;= 100</label>
+			<label kind="assignment" x="16" y="-102">hout.close = true,
+tpressure = 0</label>
+		</transition>
+		<transition id="id109">
+			<source ref="id103"/>
+			<target ref="id105"/>
+			<label kind="guard" x="-256" y="-246">close_line()</label>
+			<label kind="assignment" x="-256" y="-221">tpressure = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Extend_valve</name>
+		<declaration>clock tpressure;</declaration>
+		<location id="id110" x="165" y="226">
+			<name x="114" y="243">Depressurizing</name>
+			<label kind="invariant" x="12" y="217">tpressure &lt;= 360</label>
+		</location>
+		<location id="id111" x="165" y="30">
+			<name x="139" y="-12">Depressurized</name>
+		</location>
+		<location id="id112" x="565" y="226">
+			<name x="539" y="243">Pressurized</name>
+		</location>
+		<location id="id113" x="565" y="30">
+			<name x="555" y="-4">Pressurizing</name>
+			<label kind="invariant" x="582" y="22">tpressure &lt;= 100</label>
+		</location>
+		<init ref="id111"/>
+		<transition id="id114">
+			<source ref="id110"/>
+			<target ref="id111"/>
+			<label kind="guard" x="174" y="98">tpressure &gt;= 360</label>
+			<label kind="assignment" x="174" y="124">hout.extend = false,
+tpressure = 0</label>
+		</transition>
+		<transition id="id115">
+			<source ref="id112"/>
+			<target ref="id110"/>
+			<label kind="guard" x="293" y="200">!extend_line()</label>
+			<label kind="assignment" x="301" y="234">tpressure = 0</label>
+		</transition>
+		<transition id="id116">
+			<source ref="id113"/>
+			<target ref="id112"/>
+			<label kind="guard" x="573" y="124">tpressure &gt;= 100</label>
+			<label kind="assignment" x="573" y="149">hout.extend = true,
+tpressure = 0</label>
+		</transition>
+		<transition id="id117">
+			<source ref="id111"/>
+			<target ref="id113"/>
+			<label kind="guard" x="301" y="5">extend_line()</label>
+			<label kind="assignment" x="301" y="30">tpressure = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Retract_valve</name>
+		<declaration>clock tpressure;</declaration>
+		<location id="id118" x="-392" y="-25">
+			<name x="-443" y="-8">Depressurizing</name>
+			<label kind="invariant" x="-545" y="-34">tpressure &lt;= 360</label>
+		</location>
+		<location id="id119" x="-392" y="-221">
+			<name x="-418" y="-263">Depressurized</name>
+		</location>
+		<location id="id120" x="8" y="-25">
+			<name x="-18" y="-8">Pressurized</name>
+		</location>
+		<location id="id121" x="8" y="-221">
+			<name x="-2" y="-255">Pressurizing</name>
+			<label kind="invariant" x="25" y="-229">tpressure &lt;= 100</label>
+		</location>
+		<init ref="id119"/>
+		<transition id="id122">
+			<source ref="id118"/>
+			<target ref="id119"/>
+			<label kind="guard" x="-383" y="-153">tpressure &gt;= 360</label>
+			<label kind="assignment" x="-383" y="-127">hout.retract = false,
+tpressure = 0</label>
+		</transition>
+		<transition id="id123">
+			<source ref="id120"/>
+			<target ref="id118"/>
+			<label kind="guard" x="-264" y="-51">!retract_line()</label>
+			<label kind="assignment" x="-256" y="-17">tpressure = 0</label>
+		</transition>
+		<transition id="id124">
+			<source ref="id121"/>
+			<target ref="id120"/>
+			<label kind="guard" x="16" y="-127">tpressure &gt;= 100</label>
+			<label kind="assignment" x="16" y="-102">hout.retract = true,
+tpressure = 0</label>
+		</transition>
+		<transition id="id125">
+			<source ref="id119"/>
+			<target ref="id121"/>
+			<label kind="guard" x="-256" y="-246">retract_line()</label>
+			<label kind="assignment" x="-256" y="-221">tpressure = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Gear</name>
+		<declaration>clock t;</declaration>
+		<location id="id126" x="411" y="201">
+			<name x="377" y="159">Retracted</name>
+		</location>
+		<location id="id127" x="110" y="374">
+			<name x="68" y="391">Extended</name>
+		</location>
+		<location id="id128" x="467" y="374">
+			<name x="416" y="391">Locking_down</name>
+			<label kind="invariant" x="433" y="416">t &lt;= 40</label>
+		</location>
+		<location id="id129" x="692" y="371">
+			<name x="675" y="388">Extending</name>
+			<label kind="invariant" x="709" y="362">t &lt;= 160</label>
+		</location>
+		<location id="id130" x="692" y="201">
+			<name x="658" y="150">Unlocking_high</name>
+			<label kind="invariant" x="666" y="167">t &lt;= 80</label>
+		</location>
+		<init ref="id126"/>
+		<transition id="id131">
+			<source ref="id128"/>
+			<target ref="id127"/>
+			<label kind="guard" x="246" y="348">t &gt;= 40</label>
+			<label kind="assignment" x="178" y="374">t = 0, gear_extended = true</label>
+		</transition>
+		<transition id="id132">
+			<source ref="id129"/>
+			<target ref="id128"/>
+			<label kind="guard" x="535" y="348">t &gt;= 160</label>
+			<label kind="assignment" x="552" y="374">t = 0</label>
+		</transition>
+		<transition id="id133">
+			<source ref="id130"/>
+			<target ref="id129"/>
+			<label kind="guard" x="700" y="260">t &gt;= 80</label>
+			<label kind="assignment" x="700" y="294">t = 0, gear_retracted = false</label>
+		</transition>
+		<transition id="id134">
+			<source ref="id126"/>
+			<target ref="id130"/>
+			<label kind="guard" x="505" y="175">hout.extend</label>
+			<label kind="assignment" x="530" y="209">t = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>Observer</name>
+		<declaration>
+clock t;</declaration>
+		<location id="id135" x="-280" y="-153">
+			<name x="-290" y="-187">Idle</name>
+		</location>
+		<location id="id136" x="-25" y="-153">
+			<name x="-35" y="-187">Wait</name>
+		</location>
+		<init ref="id135"/>
+		<transition id="id137">
+			<source ref="id136"/>
+			<target ref="id135"/>
+			<label kind="synchronisation" x="-178" y="-34">handle?</label>
+			<nail x="-144" y="-42"/>
+		</transition>
+		<transition id="id138">
+			<source ref="id135"/>
+			<target ref="id136"/>
+			<label kind="synchronisation" x="-187" y="-178">handle?</label>
+			<label kind="assignment" x="-187" y="-144">t = 0</label>
+		</transition>
+	</template>
+	<system>// Place template instantiations here.
+// List one or more processes to be composed into a system.
+system Handle, Module1, Module2, Analogical_switch, Gen_valve, Open_valve, Close_vale, Extend_valve, Retract_valve, Door, Gear, Observer;
+</system>
+	<queries>
+		<query>
+			<formula>A[] (Observer.Wait &amp;&amp; Observer.t &gt;= 1500 imply (gear_extended &amp;&amp; door_close))</formula>
+			<comment/>
+		</query>
+	</queries>
+</nta>

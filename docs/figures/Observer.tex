@@ -1,0 +1,25 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{uppName}{RGB}{128,0,0}
+\definecolor{uppInv}{RGB}{160,0,160}
+\definecolor{uppGuard}{RGB}{0,128,0}
+\definecolor{uppSync}{RGB}{0,128,170}
+\definecolor{uppAssign}{RGB}{0,0,200}
+\definecolor{uppSelect}{RGB}{150,120,0}
+\begin{document}
+\begin{tikzpicture}[
+  loc/.style={circle,draw,thick,fill=blue!8,minimum size=0.50cm,inner sep=0pt},
+  lbl/.style={anchor=north west,inner sep=0pt,font=\sffamily\scriptsize,align=left},
+  edge/.style={-{Stealth[length=5pt]},thick}]
+\node[loc] (id135) at (-7.000,3.825) {};
+\draw[thick] (-7.000,3.825) circle (0.175);
+\node[lbl,text=uppName] at (-7.250,4.675) {Idle};
+\node[loc] (id136) at (-0.625,3.825) {};
+\node[lbl,text=uppName] at (-0.875,4.675) {Wait};
+\draw[edge] (id136) -- (-3.600,1.050) -- (id135);
+\node[lbl,text=uppSync] at (-4.450,0.850) {handle?};
+\draw[edge] (id135) -- (id136);
+\node[lbl,text=uppSync] at (-4.675,4.450) {handle?};
+\node[lbl,text=uppAssign] at (-4.675,3.600) {t = 0};
+\end{tikzpicture}
+\end{document}

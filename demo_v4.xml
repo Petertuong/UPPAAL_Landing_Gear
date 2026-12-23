@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.6//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_6.dtd'>
+<nta>
+	<declaration>// Time unit: 1 = 10 ms  (80 = 0.8 s, 2000 = 20 s)
+
+// ---------- Handle ----------
+bool handlePos;            // false = UP, true = DOWN
+broadcast chan handle;     // the pilot moves the handle
+
+// ---------- Analogical switch ----------
+bool analogical_switch;    // false = open, true = closed
+
+// ---------- Digital part ----------
+typedef struct { bool general, open, close, extend, retract; } orders_t;
+orders_t mod1, mod2;       // orders of the two computing modules
+
+// Electrical OR of the two modules. An order is a LEVEL that must be
+// sustained (section 3.2), not an event, so there is no genEV channel.
+bool general_line() { return mod1.general || mod2.general; }
+bool open_line()    { return mod1.open    || mod2.open; }
+bool close_line()   { return mod1.close   || mod2.close; }
+bool extend_line()  { return mod1.extend  || mod2.extend; }
+bool retract_line() { return mod1.retract || mod2.retract; }
+
+// ---------- Sensors read by the modules (after voting) ----------
+// Each one means "all three" (front, right, left). They must be updated by
+// the door and gear templates, which do not exist yet.
+bool doors_open   = false;  // all doors open
+bool doors_closed = true;   // all doors locked closed
+bool gears_down   = false;  // all gears locked down (extended)
+bool gears_up     = true;   // all gears locked up (retracted)
+bool in_flight    = true;   // all shock absorbers relaxed
+
+// ---------- General electro-valve ----------
+bool circuit_pressurized;  // pressure sensor after the general electro-valve
+
+// Electrical input E of the general electro-valve (= out of the switch, Fig. 8)
+bool valve_on() { return general_line() &amp;&amp; analogical_switch; }
+
+// Nobody listens to this channel. Because it is urgent, an edge with "hurry!"
+// is taken as soon as its guard is true (no time can pass).
+urgent broadcast chan hurry;
+</declaration>
+	<template>
+		<name x="5" y="5">Pilot</name>
+		<declaration>// Place local declarations here.
+</declaration>
+		<location id="id0" x="8" y="-144">
+			<name x="-2" y="-178">Up</name>
+		</location>
+		<location id="id1" x="527" y="-127">
+			<name x="517" y="-161">Down</name>
+		</location>
+		<init ref="id0"/>
+		<transition id="id2">
+			<source ref="id1"/>
+			<target ref="id0"/>
+			<label kind="synchronisation" x="238" y="-17">handle!</label>
+			<label kind="assignment" x="221" y="8">handlePos = false</label>
+			<nail x="263" y="-34"/>
+		</transition>
+		<transition id="id3">
+			<source ref="id0"/>
+			<target ref="id1"/>
+			<label kind="synchronisation" x="212" y="-229">handle!</label>
+			<label kind="assignment" x="187" y="-204">handlePos = true</label>
+			<nail x="255" y="-161"/>
+		</transition>
+	</template>
+	<template>
+		<name>Module1</name>
+		<declaration>clock t;   // time since the last order was changed (gaps of section 4.2)
+
+// Normal mode only (sections 4.1 and 4.2), no health monitoring.
+// The gears are already where the handle wants them:
+bool at_goal() { return handlePos ? gears_down : gears_up; }
+</declaration>
+		<location id="m0" x="0" y="0">
+			<name x="-60" y="-40">Idle</name>
+		</location>
+		<location id="m1" x="450" y="0">
+			<name x="420" y="-65">Gen_On</name>
+			<label kind="invariant" x="420" y="-47">t &lt;= 20</label>
+		</location>
+		<location id="m2" x="1000" y="0">
+			<name x="960" y="-45">Opening</name>
+		</location>
+		<location id="m3" x="1650" y="-300">
+			<name x="1620" y="-345">Extending</name>
+		</location>
+		<location id="m4" x="1650" y="300">
+			<name x="1665" y="310">Retracting</name>
+		</location>
+		<location id="m5" x="1650" y="0">
+			<name x="1670" y="-20">Gap_Gear</name>
+			<label kind="invariant" x="1670" y="-2">t &lt;= 10</label>
+		</location>
+		<location id="m6" x="1000" y="700">
+			<name x="960" y="720">Gap_Close</name>
+			<label kind="invariant" x="960" y="738">t &lt;= 10</label>
+		</location>
+		<location id="m7" x="450" y="700">
+			<name x="420" y="720">Closing</name>
+		</location>
+		<location id="m8" x="450" y="350">
+			<name x="470" y="335">Gap_Reverse</name>
+			<label kind="invariant" x="470" y="353">t &lt;= 10</label>
+		</location>
+		<location id="m9" x="0" y="700">
+			<name x="-80" y="720">Gen_Stop</name>
+			<label kind="invariant" x="-80" y="738">t &lt;= 100</label>
+		</location>
+		<init ref="m0"/>
+		<transition id="e0">
+			<source ref="m0"/>
+			<target ref="m1"/>
+			<label kind="synchronisation" x="110" y="-45">handle?</label>
+			<label kind="assignment" x="110" y="-27">mod1.general = true, t = 0</label>
+		</transition>
+		<transition id="e1">
+			<source ref="m1"/>
+			<target ref="m2"/>
+			<label kind="guard" x="610" y="-45">t == 20 &amp;&amp; !at_goal()</label>
+			<label kind="assignment" x="610" y="-27">mod1.open = true</label>
+		</transition>
+		<transition id="e2">
+			<source ref="m1"/>
+			<target ref="m9"/>
+			<label kind="guard" x="180" y="80">t == 20 &amp;&amp; at_goal()</label>
+			<label kind="assignment" x="180" y="98">t = 0</label>
+			<nail x="190" y="220"/>
+		</transition>
+		<transition id="e3">
+			<source ref="m2"/>
+			<target ref="m3"/>
+			<label kind="guard" x="1030" y="-240">doors_open &amp;&amp; handlePos &amp;&amp; !gears_down</label>
+			<label kind="synchronisation" x="1030" y="-222">hurry!</label>
+			<label kind="assignment" x="1030" y="-204">mod1.extend = true</label>
+		</transition>
+		<transition id="e4">
+			<source ref="m2"/>
+			<target ref="m4"/>
+			<label kind="guard" x="1290" y="45">doors_open &amp;&amp; !handlePos &amp;&amp; !gears_up &amp;&amp; in_flight</label>
+			<label kind="synchronisation" x="1290" y="63">hurry!</label>
+			<label kind="assignment" x="1290" y="81">mod1.retract = true</label>
+		</transition>
+		<transition id="e5">
+			<source ref="m3"/>
+			<target ref="m5"/>
+			<label kind="guard" x="1665" y="-190">!handlePos</label>
+			<label kind="synchronisation" x="1665" y="-172">hurry!</label>
+			<label kind="assignment" x="1665" y="-154">mod1.extend = false, t = 0</label>
+		</transition>
+		<transition id="e6">
+			<source ref="m4"/>
+			<target ref="m5"/>
+			<label kind="guard" x="1665" y="130">handlePos</label>
+			<label kind="synchronisation" x="1665" y="148">hurry!</label>
+			<label kind="assignment" x="1665" y="166">mod1.retract = false, t = 0</label>
+		</transition>
+		<transition id="e7">
+			<source ref="m5"/>
+			<target ref="m2"/>
+			<label kind="guard" x="1330" y="-22">t == 10</label>
+		</transition>
+		<transition id="e8">
+			<source ref="m3"/>
+			<target ref="m6"/>
+			<label kind="guard" x="1370" y="710">gears_down &amp;&amp; handlePos</label>
+			<label kind="synchronisation" x="1370" y="728">hurry!</label>
+			<label kind="assignment" x="1370" y="746">mod1.extend = false, mod1.open = false, t = 0</label>
+			<nail x="1950" y="-300"/>
+			<nail x="1950" y="700"/>
+		</transition>
+		<transition id="e9">
+			<source ref="m4"/>
+			<target ref="m6"/>
+			<label kind="guard" x="1400" y="480">gears_up &amp;&amp; !handlePos</label>
+			<label kind="synchronisation" x="1400" y="498">hurry!</label>
+			<label kind="assignment" x="1400" y="516">mod1.retract = false, mod1.open = false, t = 0</label>
+		</transition>
+		<transition id="e10">
+			<source ref="m2"/>
+			<target ref="m6"/>
+			<label kind="guard" x="700" y="360">at_goal()</label>
+			<label kind="synchronisation" x="700" y="378">hurry!</label>
+			<label kind="assignment" x="700" y="396">mod1.open = false, t = 0</label>
+			<nail x="890" y="350"/>
+		</transition>
+		<transition id="e11">
+			<source ref="m2"/>
+			<target ref="m6"/>
+			<label kind="guard" x="1065" y="330">doors_open &amp;&amp; !handlePos &amp;&amp; !gears_up &amp;&amp; !in_flight</label>
+			<label kind="synchronisation" x="1065" y="348">hurry!</label>
+			<label kind="assignment" x="1065" y="366">mod1.open = false, t = 0</label>
+			<nail x="1050" y="350"/>
+		</transition>
+		<transition id="e12">
+			<source ref="m6"/>
+			<target ref="m7"/>
+			<label kind="guard" x="640" y="710">t == 10</label>
+			<label kind="assignment" x="640" y="728">mod1.close = true</label>
+		</transition>
+		<transition id="e13">
+			<source ref="m6"/>
+			<target ref="m8"/>
+			<label kind="synchronisation" x="690" y="480">handle?</label>
+		</transition>
+		<transition id="e14">
+			<source ref="m7"/>
+			<target ref="m9"/>
+			<label kind="guard" x="130" y="710">doors_closed</label>
+			<label kind="synchronisation" x="130" y="728">hurry!</label>
+			<label kind="assignment" x="130" y="746">mod1.close = false, t = 0</label>
+		</transition>
+		<transition id="e15">
+			<source ref="m7"/>
+			<target ref="m8"/>
+			<label kind="synchronisation" x="465" y="560">handle?</label>
+			<label kind="assignment" x="465" y="578">mod1.close = false, t = 0</label>
+		</transition>
+		<transition id="e16">
+			<source ref="m9"/>
+			<target ref="m8"/>
+			<label kind="synchronisation" x="165" y="480">handle?</label>
+			<label kind="assignment" x="165" y="498">t = 0</label>
+		</transition>
+		<transition id="e17">
+			<source ref="m9"/>
+			<target ref="m0"/>
+			<label kind="guard" x="-190" y="330">t == 100</label>
+			<label kind="assignment" x="-190" y="348">mod1.general = false</label>
+		</transition>
+		<transition id="e18">
+			<source ref="m8"/>
+			<target ref="m2"/>
+			<label kind="guard" x="560" y="130">t == 10 &amp;&amp; !at_goal()</label>
+			<label kind="assignment" x="560" y="148">mod1.open = true</label>
+		</transition>
+		<transition id="e19">
+			<source ref="m8"/>
+			<target ref="m7"/>
+			<label kind="guard" x="190" y="590">t == 10 &amp;&amp; at_goal() &amp;&amp; !doors_closed</label>
+			<label kind="assignment" x="190" y="608">mod1.close = true</label>
+			<nail x="400" y="530"/>
+		</transition>
+		<transition id="e20">
+			<source ref="m8"/>
+			<target ref="m9"/>
+			<label kind="guard" x="215" y="308">t == 10 &amp;&amp; at_goal() &amp;&amp; doors_closed</label>
+			<label kind="assignment" x="215" y="326">t = 0</label>
+			<nail x="150" y="430"/>
+		</transition>
+	</template>
+	<template>
+		<name>Module2</name>
+		<location id="id8" x="0" y="0">
+		</location>
+		<init ref="id8"/>
+	</template>
+	<template>
+		<name>Switch</name>
+		<declaration>clock x;   // counts UP (the x of Fig. 8 counts down)
+</declaration>
+		<location id="id9" x="-204" y="272">
+			<name x="-221" y="289">Open</name>
+		</location>
+		<location id="id10" x="544" y="-110">
+			<name x="518" y="-144">Closed</name>
+			<label kind="invariant" x="510" y="-161">x &lt;= 2000</label>
+		</location>
+		<location id="id11" x="552" y="289">
+			<name x="510" y="306">Intermediate2</name>
+			<label kind="invariant" x="578" y="280">x &lt;= 120</label>
+		</location>
+		<location id="id12" x="-204" y="-119">
+			<name x="-246" y="-161">Intermediate1</name>
+			<label kind="invariant" x="-280" y="-127">x &lt;= 80</label>
+		</location>
+		<location id="id13" x="238" y="120">
+			<name x="255" y="100">Reclose</name>
+			<label kind="comments" x="265" y="85">0.8 - 2x/3 of Fig. 8</label>
+			<committed/>
+		</location>
+		<init ref="id9"/>
+		<transition id="id14">
+			<source ref="id11"/>
+			<target ref="id13"/>
+			<label kind="synchronisation" x="400" y="170">handle?</label>
+		</transition>
+		<transition id="id15">
+			<source ref="id13"/>
+			<target ref="id12"/>
+			<label kind="select" x="-60" y="60">i : int[0, 120]</label>
+			<label kind="guard" x="-60" y="78">x &gt;= i &amp;&amp; x &lt; i + 1</label>
+			<label kind="assignment" x="-60" y="96">x = 80 - 2 * i / 3</label>
+		</transition>
+		<transition id="id16">
+			<source ref="id11"/>
+			<target ref="id9"/>
+			<label kind="guard" x="127" y="255">x == 120</label>
+		</transition>
+		<transition id="id17">
+			<source ref="id10"/>
+			<target ref="id11"/>
+			<label kind="guard" x="561" y="17">x == 2000</label>
+			<label kind="assignment" x="561" y="68">x = 0,
+analogical_switch = false</label>
+		</transition>
+		<transition id="id18">
+			<source ref="id10"/>
+			<target ref="id10"/>
+			<label kind="synchronisation" x="696" y="-128">handle?</label>
+			<label kind="assignment" x="696" y="-111">x = 0</label>
+			<nail x="679" y="-136"/>
+			<nail x="688" y="-85"/>
+		</transition>
+		<transition id="id19">
+			<source ref="id12"/>
+			<target ref="id10"/>
+			<label kind="guard" x="8" y="-161">x == 80</label>
+			<label kind="assignment" x="280" y="-161">x = 0,
+analogical_switch = true</label>
+		</transition>
+		<transition id="id20">
+			<source ref="id9"/>
+			<target ref="id12"/>
+			<label kind="synchronisation" x="-204" y="-51">handle?</label>
+			<label kind="assignment" x="-204" y="-34">x = 0</label>
+		</transition>
+	</template>
+	<template>
+		<name>GenValve</name>
+		<declaration>clock p;   // time spent in the current pressure ramp
+
+// Rising : 0 -&gt; Hin in 1 s    Falling : Hin -&gt; 0 in 3.6 s   (section 3.2)
+// Turn_Down / Turn_Up: the valve input changes in the middle of a ramp.
+// The new ramp starts from the pressure reached so far, not from its end.
+// ASSUMPTION: the sensor becomes true at full pressure and false at zero
+// pressure. The case study does not give the threshold.
+</declaration>
+		<location id="id21" x="3" y="-119">
+			<name x="-107" y="-159">No_Pressure</name>
+		</location>
+		<location id="id22" x="747" y="-128">
+			<name x="737" y="-186">Rising</name>
+			<label kind="invariant" x="737" y="-168">p &lt;= 100</label>
+		</location>
+		<location id="id23" x="739" y="586">
+			<name x="729" y="601">Pressurized</name>
+		</location>
+		<location id="id24" x="-5" y="595">
+			<name x="-105" y="610">Falling</name>
+			<label kind="invariant" x="-105" y="628">p &lt;= 360</label>
+		</location>
+		<location id="id25" x="200" y="200">
+			<name x="95" y="180">Turn_Down</name>
+			<committed/>
+		</location>
+		<location id="id26" x="400" y="300">
+			<name x="415" y="295">Turn_Up</name>
+			<committed/>
+		</location>
+		<init ref="id21"/>
+		<transition id="id27">
+			<source ref="id21"/>
+			<target ref="id22"/>
+			<label kind="guard" x="243" y="-181">valve_on()</label>
+			<label kind="synchronisation" x="243" y="-163">hurry!</label>
+			<label kind="assignment" x="243" y="-145">p = 0</label>
+		</transition>
+		<transition id="id28">
+			<source ref="id22"/>
+			<target ref="id23"/>
+			<label kind="guard" x="756" y="221">p == 100</label>
+			<label kind="assignment" x="756" y="239">circuit_pressurized = true</label>
+		</transition>
+		<transition id="id29">
+			<source ref="id23"/>
+			<target ref="id24"/>
+			<label kind="guard" x="245" y="603">!valve_on()</label>
+			<label kind="synchronisation" x="245" y="621">hurry!</label>
+			<label kind="assignment" x="245" y="639">p = 0</label>
+		</transition>
+		<transition id="id30">
+			<source ref="id24"/>
+			<target ref="id21"/>
+			<label kind="guard" x="-200" y="230">p == 360</label>
+			<label kind="assignment" x="-200" y="248">circuit_pressurized = false</label>
+		</transition>
+		<transition id="id31">
+			<source ref="id22"/>
+			<target ref="id25"/>
+			<label kind="guard" x="270" y="90">!valve_on()</label>
+			<label kind="synchronisation" x="270" y="108">hurry!</label>
+		</transition>
+		<transition id="id32">
+			<source ref="id25"/>
+			<target ref="id24"/>
+			<label kind="select" x="-25" y="255">i : int[0, 100]</label>
+			<label kind="guard" x="-25" y="273">p &gt;= i &amp;&amp; p &lt; i + 1</label>
+			<label kind="assignment" x="-25" y="291">p = 360 - 360 * i / 100</label>
+		</transition>
+		<transition id="id33">
+			<source ref="id24"/>
+			<target ref="id26"/>
+			<label kind="guard" x="210" y="520">valve_on()</label>
+			<label kind="synchronisation" x="210" y="538">hurry!</label>
+		</transition>
+		<transition id="id34">
+			<source ref="id26"/>
+			<target ref="id22"/>
+			<label kind="select" x="457" y="225">i : int[0, 360]</label>
+			<label kind="guard" x="457" y="243">p &gt;= i &amp;&amp; p &lt; i + 1</label>
+			<label kind="assignment" x="457" y="261">p = 100 - 100 * i / 360</label>
+		</transition>
+	</template>
+	<system>P  = Pilot();
+M1 = Module1();
+M2 = Module2();
+SW = Switch();
+GV = GenValve();
+
+system P, M1, M2, SW, GV;</system>
+	<queries>
+		<query>
+			<formula>E&lt;&gt; GV.Pressurized</formula>
+			<comment>The circuit can be pressurized.</comment>
+		</query>
+		<query>
+			<formula>A[] (GV.No_Pressure imply !circuit_pressurized) &amp;&amp; (GV.Pressurized imply circuit_pressurized)</formula>
+			<comment>The sensor agrees with the valve state.</comment>
+		</query>
+		<query>
+			<formula>A[] (SW.Closed &amp;&amp; SW.x &gt; 0 &amp;&amp; general_line()) imply (GV.Rising || GV.Pressurized)</formula>
+			<comment>Switch closed and order on: the pressure rises or is up, without waiting.</comment>
+		</query>
+		<query>
+			<formula>A[] ((SW.Intermediate2 || SW.Open) &amp;&amp; SW.x &gt; 0) imply (GV.Falling || GV.No_Pressure)</formula>
+			<comment>Once the switch has opened, the pressure falls at once, whatever the order is.</comment>
+		</query>
+		<query>
+			<formula>E&lt;&gt; GV.Falling &amp;&amp; SW.Closed &amp;&amp; !general_line()</formula>
+			<comment>Depressurization case 1: the order stops while the switch is still closed.</comment>
+		</query>
+		<query>
+			<formula>E&lt;&gt; GV.Falling &amp;&amp; SW.Intermediate2 &amp;&amp; general_line()</formula>
+			<comment>Depressurization case 2: the switch opens while the order is still on.</comment>
+		</query>
+		<query>
+			<formula>A[] not deadlock</formula>
+			<comment>No deadlock.</comment>
+		</query>
+	</queries>
+</nta>

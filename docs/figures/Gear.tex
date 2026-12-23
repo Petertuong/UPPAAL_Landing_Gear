@@ -1,0 +1,41 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{uppName}{RGB}{128,0,0}
+\definecolor{uppInv}{RGB}{160,0,160}
+\definecolor{uppGuard}{RGB}{0,128,0}
+\definecolor{uppSync}{RGB}{0,128,170}
+\definecolor{uppAssign}{RGB}{0,0,200}
+\definecolor{uppSelect}{RGB}{150,120,0}
+\begin{document}
+\begin{tikzpicture}[
+  loc/.style={circle,draw,thick,fill=blue!8,minimum size=0.50cm,inner sep=0pt},
+  lbl/.style={anchor=north west,inner sep=0pt,font=\sffamily\scriptsize,align=left},
+  edge/.style={-{Stealth[length=5pt]},thick}]
+\node[loc] (id126) at (10.275,-5.025) {};
+\draw[thick] (10.275,-5.025) circle (0.175);
+\node[lbl,text=uppName] at (9.425,-3.975) {Retracted};
+\node[loc] (id127) at (2.750,-9.350) {};
+\node[lbl,text=uppName] at (1.700,-9.775) {Extended};
+\node[loc] (id128) at (11.675,-9.350) {};
+\node[lbl,text=uppName] at (10.400,-9.775) {Locking\_down};
+\node[lbl,text=uppInv] at (10.825,-10.400) {t \textless{}= 40};
+\node[loc] (id129) at (17.300,-9.275) {};
+\node[lbl,text=uppName] at (16.875,-9.700) {Extending};
+\node[lbl,text=uppInv] at (17.725,-9.050) {t \textless{}= 160};
+\node[loc] (id130) at (17.300,-5.025) {};
+\node[lbl,text=uppName] at (16.450,-3.750) {Unlocking\_high};
+\node[lbl,text=uppInv] at (16.650,-4.175) {t \textless{}= 80};
+\draw[edge] (id128) -- (id127);
+\node[lbl,text=uppGuard] at (6.150,-8.700) {t \textgreater{}= 40};
+\node[lbl,text=uppAssign] at (4.450,-9.350) {t = 0, gear\_extended = true};
+\draw[edge] (id129) -- (id128);
+\node[lbl,text=uppGuard] at (13.375,-8.700) {t \textgreater{}= 160};
+\node[lbl,text=uppAssign] at (13.800,-9.350) {t = 0};
+\draw[edge] (id130) -- (id129);
+\node[lbl,text=uppGuard] at (17.500,-6.500) {t \textgreater{}= 80};
+\node[lbl,text=uppAssign] at (17.500,-7.350) {t = 0, gear\_retracted = false};
+\draw[edge] (id126) -- (id130);
+\node[lbl,text=uppGuard] at (12.625,-4.375) {hout.extend};
+\node[lbl,text=uppAssign] at (13.250,-5.225) {t = 0};
+\end{tikzpicture}
+\end{document}

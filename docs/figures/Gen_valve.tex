@@ -1,0 +1,38 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta}
+\definecolor{uppName}{RGB}{128,0,0}
+\definecolor{uppInv}{RGB}{160,0,160}
+\definecolor{uppGuard}{RGB}{0,128,0}
+\definecolor{uppSync}{RGB}{0,128,170}
+\definecolor{uppAssign}{RGB}{0,0,200}
+\definecolor{uppSelect}{RGB}{150,120,0}
+\begin{document}
+\begin{tikzpicture}[
+  loc/.style={circle,draw,thick,fill=blue!8,minimum size=0.50cm,inner sep=0pt},
+  lbl/.style={anchor=north west,inner sep=0pt,font=\sffamily\scriptsize,align=left},
+  edge/.style={-{Stealth[length=5pt]},thick}]
+\node[loc] (id74) at (-13.175,11.050) {};
+\draw[thick] (-13.175,11.050) circle (0.175);
+\node[lbl,text=uppName] at (-14.225,12.100) {Depressurized};
+\node[loc] (id75) at (-3.175,11.050) {};
+\node[lbl,text=uppName] at (-3.425,11.900) {Pressurizing};
+\node[lbl,text=uppInv] at (-2.750,11.250) {tpressure \textless{}= 100};
+\node[loc] (id76) at (-3.175,6.150) {};
+\node[lbl,text=uppName] at (-3.825,5.725) {Pressurized};
+\node[loc] (id77) at (-13.175,6.150) {};
+\node[lbl,text=uppName] at (-14.450,5.725) {Depressurizing};
+\node[lbl,text=uppInv] at (-17.000,6.375) {tpressure \textless{}= 360};
+\draw[edge] (id77) -- (id74);
+\node[lbl,text=uppGuard] at (-12.950,9.350) {tpressure \textgreater{}= 360};
+\node[lbl,text=uppAssign] at (-12.950,8.700) {circuit\_pressurized = false,\\tpressure = 0};
+\draw[edge] (id76) -- (id77);
+\node[lbl,text=uppGuard] at (-9.975,6.800) {!general\_line()};
+\node[lbl,text=uppAssign] at (-9.775,5.950) {tpressure = 0};
+\draw[edge] (id75) -- (id76);
+\node[lbl,text=uppGuard] at (-2.975,8.700) {tpressure \textgreater{}= 100};
+\node[lbl,text=uppAssign] at (-2.975,8.075) {circuit\_pressurized = true,\\tpressure = 0};
+\draw[edge] (id74) -- (id75);
+\node[lbl,text=uppGuard] at (-10.625,11.675) {ana\_switch \&\& general\_line()};
+\node[lbl,text=uppAssign] at (-9.775,11.050) {tpressure = 0};
+\end{tikzpicture}
+\end{document}
