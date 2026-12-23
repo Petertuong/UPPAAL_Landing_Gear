@@ -171,23 +171,8 @@ Currently, I am unable to verify the queries, as I do not have enough time to ru
 
 So far, I have been doing the work based solely on my idea, and some small practices I found through researches. My next step is to rigogously review other works on the same problems, examine technique using observer, optimizing model to reduce state space, find better approach for period clock modelling of the computing module.
 
+## Copyright
 
-## Repository contents
+Copyright © 2026 Petertuong. All rights reserved.
 
-- `demo.xml`: the current UPPAAL model. Open it with UPPAAL 5.
-- `docs/documentation.tex` and `docs/documentation.pdf`: this documentation in LaTeX, and the compiled PDF.
-- `docs/figures/`: one figure per template (`.tex` and `.pdf`), and `png/` versions used in this README.
-- `docs/tools/uppaal2tikz.py`: script that draws the template figures from `demo.xml`.
-
-### Updating the figures after changing the model
-
-The script also rewrites `docs/figures/declarations.tex`, which now contains hand-written text, so write its output to a separate folder and copy back only the figures:
-
-```sh
-mkdir -p /tmp/figs && cd /tmp/figs
-python3 <repo>/docs/tools/uppaal2tikz.py <repo>/demo.xml .
-for f in [A-Z]*.tex; do pdflatex "$f"; done
-cp [A-Z]*.pdf [A-Z]*.tex <repo>/docs/figures/
-cd <repo>/docs/figures && for f in *.pdf; do pdftoppm -png -r 130 -singlefile "$f" "png/${f%.pdf}"; done
-cd <repo>/docs && pdflatex documentation.tex && pdflatex documentation.tex
-```
+This repository is part of an ongoing bachelor thesis and is made public only so that it can be viewed. No license is granted: you may not copy, modify, distribute or reuse the models, documentation or code in this repository, in whole or in part, without prior written permission from the author.
